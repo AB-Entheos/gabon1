@@ -13,6 +13,7 @@ import {
 } from "@/api/hecApi";
 import type { RootState } from "@/store";
 import FileUploader from "@/components/FileUploader";
+import DocxPreview from "@/components/DocxPreview";
 import { useAttachmentUrl } from "@/hooks/useAttachmentUrl";
 import { downloadAttachment } from "@/hooks/downloadAttachment";
 import type { Language } from "@/store/authSlice";
@@ -620,6 +621,9 @@ function PreviewBody({ caseUid, file }: { caseUid: string; file: FileRow }) {
   });
   const isImg = file.mime.startsWith("image/");
   const isPdf = file.mime.toLowerCase() === "application/pdf";
+  const isDocx =
+    file.mime.toLowerCase() ===
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
   if (isImg && url) {
     return (
       <img
@@ -636,6 +640,9 @@ function PreviewBody({ caseUid, file }: { caseUid: string; file: FileRow }) {
         <p className="text-xs">{file.mime}</p>
       </div>
     );
+  }
+  if (isDocx && url) {
+    return <DocxPreview url={url} />;
   }
   if (isPdf && url) {
     return (

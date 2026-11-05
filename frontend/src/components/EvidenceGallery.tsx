@@ -8,6 +8,7 @@ import { RoleBadge } from "@/components/StatusChip";
 import { formatDateTime } from "@/api/format";
 import { useAttachmentUrl } from "@/hooks/useAttachmentUrl";
 import { downloadAttachment } from "@/hooks/downloadAttachment";
+import DocxPreview from "@/components/DocxPreview";
 import type { Language } from "@/store/authSlice";
 
 interface Props {
@@ -342,6 +343,9 @@ function PreviewBody({ att }: { att: AttachmentRow }) {
     mime: att.mime,
   });
   const isPdf = att.mime.toLowerCase() === "application/pdf";
+  const isDocx =
+    att.mime.toLowerCase() ===
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
   if (isImage(att.mime) && url) {
     return (
       <img
@@ -358,6 +362,9 @@ function PreviewBody({ att }: { att: AttachmentRow }) {
         <p className="text-xs">{att.mime}</p>
       </div>
     );
+  }
+  if (isDocx && url) {
+    return <DocxPreview url={url} />;
   }
   if (isPdf && url) {
     return (
