@@ -259,9 +259,18 @@ def download_attachment(request, submission_id: int, attachment_id: int):
 
     user = request.user
     if user.role not in {"ADMIN", "SUPER_ADMIN"}:
+        # Field reporters (CB, DP) may only access their own cases' files.
+        # Approver-chain roles (AB, WCS, DGFC, DGFAP, MINISTER) need access
+        # to evidence on any non-DRAFT case flowing through the pipeline —
+        # matches the delete/replace policy below.
+        reporter_roles = ("CB", "DP")
         if case.status == "DRAFT" and case.created_by_id != user.id:
             return Response({"detail": "Forbidden."}, status=403)
-        if case.status != "DRAFT" and user.role in user.FIELD_REPORTER_ROLES and case.created_by_id != user.id:
+        if (
+            case.status != "DRAFT"
+            and user.role in reporter_roles
+            and case.created_by_id != user.id
+        ):
             return Response({"detail": "Forbidden."}, status=403)
 
     signed = presign_get(key=att.s3_key)
