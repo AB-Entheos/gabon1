@@ -175,11 +175,17 @@ def send_disbursement_recorded(*, case, disbursement, recipients) -> None:
 
 
 def send_password_reset(*, user, reset_url: str) -> None:
-    """Notify the user that their password has been reset (or a reset link was issued)."""
-    from .tasks import send_notification_email
+    """Send the password-reset link email.
+
+    Synchronous via Resend — same rationale as account_created/new_claim:
+    the user is locked out and must never have this email silently dropped
+    by a broken Celery broker (prod proved this failure mode: the .delay()
+    target broker was unreachable and the exception was swallowed).
+    """
+    from .tasks import do_send_email
 
     lang = getattr(user, "preferred_language", "fr") or "fr"
-    send_notification_email.delay(
+    do_send_email(
         notification_type="password_reset",
         recipient_email=user.email,
         language=lang,
