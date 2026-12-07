@@ -1,0 +1,31 @@
+name: Server diagnostics (one-time)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check disk, memory, cpu, containers
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            echo "== uptime/load =="
+            uptime
+            echo "== memory =="
+            free -m
+            echo "== disk =="
+            df -h / /var/lib/docker 2>/dev/null || df -h
+            echo "== top cpu processes =="
+            ps -eo pid,pcpu,pmem,comm --sort=-pcpu | head -12
+            echo "== instance type =="
+            curl -s -H 'Metadata-Token-Resp-Code: 404' http://169.254.169.254/latest/meta-data/instance-type 2>/dev/null || curl -s http://169.254.169.254/latest/meta-data/instance-type || echo "metadata unavailable"
+            echo ""
+            echo "== docker system df =="
+            sudo docker system df
+            echo "== compose ps =="
+            cd /opt/hec && sudo docker compose ps
