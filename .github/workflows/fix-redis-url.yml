@@ -1,0 +1,66 @@
+name: Fix prod Redis broker URL (one-time)
+
+on:
+  workflow_dispatch:
+
+env:
+  DEPLOY_PATH: /opt/hec
+
+jobs:
+  fix-redis-url:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Correct REDIS_URL in .env and recreate affected containers
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            set -e
+            cd /opt/hec
+
+            echo "==> Backing up .env"
+            cp .env .env.bak-redis-fix
+
+            echo "==> Current REDIS_URL line (value not secret):"
+            grep -n "^REDIS_URL=" .env || echo "(not set)"
+
+            echo "==> Correcting REDIS_URL if it points at localhost"
+            if grep -q "^REDIS_URL=redis://localhost" .env || ! grep -q "^REDIS_URL=" .env; then
+              if grep -q "^REDIS_URL=" .env; then
+                sed -i "s|^REDIS_URL=.*|REDIS_URL=redis://redis:6379/0|" .env
+              else
+                printf "\nREDIS_URL=redis://redis:6379/0\n" >> .env
+              fi
+              echo "==> REDIS_URL corrected to redis://redis:6379/0"
+            else
+              echo "==> REDIS_URL already correct, nothing to change"
+            fi
+
+            echo "==> Recreating backend + celery + redis containers"
+            sudo docker compose up -d --force-recreate backend celery-worker celery-beat redis
+
+            echo "==> Waiting for health check..."
+            sleep 15
+            for i in 1 2 3 4 5 6; do
+              if curl -fsS http://localhost/api/v1/health > /dev/null 2>&1; then
+                echo "OK Backend healthy"
+                break
+              fi
+              echo "  Attempt \$i failed, waiting 10s..."
+              sleep 10
+            done
+            if ! curl -fsS http://localhost/api/v1/health > /dev/null 2>&1; then
+              echo "FAIL Backend health check failed - rolling back .env"
+              cp .env.bak-redis-fix .env
+              sudo docker compose up -d --force-recreate backend celery-worker celery-beat redis
+              sudo docker compose logs backend --tail=30
+              exit 1
+            fi
+
+            echo "==> Verifying celery worker responds"
+            sudo docker compose exec -T celery-worker celery -A hec_fund inspect ping --timeout 10
+
+            echo "==> Done. Backup at /opt/hec/.env.bak-redis-fix"
+            sudo docker compose ps
