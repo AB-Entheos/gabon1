@@ -365,6 +365,20 @@ export const hecApi = createApi({
         "Cases",
       ],
     }),
+    emergencyAddition: build.mutation<
+      { previous_amount_authorized: string; amount_authorized: string; remaining_xaf: number },
+      { uid: string; amount_xaf: number; comment: string }
+    >({
+      query: ({ uid, amount_xaf, comment }) => ({
+        url: `cases/${uid}/emergency-addition`,
+        method: "POST",
+        body: { amount_xaf, comment },
+      }),
+      invalidatesTags: (_r, _e, { uid }) => [
+        { type: "Case", id: uid },
+        "Cases",
+      ],
+    }),
     listDisbursements: build.query<
       {
         results: Array<{
@@ -847,6 +861,7 @@ export const {
   useDeferCaseMutation,
   useResumeCaseMutation,
   useSetAmountMutation,
+  useEmergencyAdditionMutation,
   useListDisbursementsQuery,
   useRecordDisbursementMutation,
   useUpdateDisbursementMutation,

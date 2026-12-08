@@ -170,6 +170,7 @@ class Event(models.Model):
         REJECTED = "REJECTED", "Rejected"
         AMOUNT_PROPOSED = "AMOUNT_PROPOSED", "Amount proposed"
         AMOUNT_AUTHORIZED = "AMOUNT_AUTHORIZED", "Amount authorized"
+        EMERGENCY_ADDITION = "EMERGENCY_ADDITION", "Emergency addition (authorized amount revised)"
         APPROVED = "APPROVED", "Approved"
         DISBURSEMENT_RECORDED = "DISBURSEMENT_RECORDED", "Disbursement recorded"
         DISBURSEMENT_UPDATED = "DISBURSEMENT_UPDATED", "Disbursement updated"

@@ -234,6 +234,17 @@ class AmountSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=512, required=False, allow_blank=True)
 
 
+class EmergencyAdditionSerializer(serializers.Serializer):
+    """Payload for POST /cases/{uid}/emergency-addition.
+
+    The comment is MANDATORY: an authorized-amount revision is a high-value
+    audit event and must always carry the justification on the record.
+    """
+
+    amount_xaf = serializers.IntegerField(min_value=1)
+    comment = serializers.CharField(min_length=5, max_length=2000)
+
+
 class DisbursementSerializer(serializers.Serializer):
     amount_xaf = serializers.IntegerField(min_value=1)
     purpose = serializers.CharField(max_length=200)
@@ -871,6 +882,127 @@ class CaseViewSet(ModelViewSet):
                 "kind": "authorized" if event_type == Event.Type.AMOUNT_AUTHORIZED else "proposed",
                 "event_id": event.id,
             }
+        )
+
+    @action(detail=True, methods=["post"], url_path="emergency-addition")
+    @with_idempotency
+    def emergency_addition(self, request, uid=None):
+        """Emergency addition: DGFC or DGFAP revises the authorized amount.
+
+        Allowed only after an amount has been authorized (amount_authorized
+        is set) and while the case is not CLOSED/DELETED. The new amount
+        must stay above everything already disbursed and within the
+        case-type ceiling. A mandatory comment is recorded on the
+        immutable audit trail (Event.Type.EMERGENCY_ADDITION).
+        """
+        case = self.get_object()
+        role = getattr(request.user, "role", None)
+        if role not in ("DGFC", "DGFAP"):
+            return Response(
+                {"detail": "Only DGFC or DGFAP may perform an emergency addition."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if case.deleted_at is not None or case.status == Case.Status.DELETED:
+            return Response(
+                {"detail": "Cannot revise the amount of a deleted case."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if case.status == Case.Status.CLOSED:
+            return Response(
+                {"detail": "Cannot revise the amount of a CLOSED case."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if case.amount_authorized is None:
+            return Response(
+                {"detail": "No amount has been authorized on this case yet — nothing to revise."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        s = EmergencyAdditionSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        new_amount = int(s.validated_data["amount_xaf"])
+        comment = s.validated_data["comment"].strip()
+
+        from cases.models import FundSettings
+        ceiling = FundSettings.get_solo().ceiling_for(case.case_type)
+        if new_amount > ceiling:
+            return Response(
+                {
+                    "amount_xaf": (
+                        f"Amount {new_amount:,} FCFA exceeds ceiling {ceiling:,} FCFA "
+                        f"for case_type {case.case_type}."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        disbursed = sum(
+            int(x.amount_xaf) for x in case.disbursements.filter(deleted_at__isnull=True)
+        )
+        if new_amount < disbursed:
+            return Response(
+                {
+                    "amount_xaf": (
+                        f"New amount {new_amount:,} XAF is below what has already been "
+                        f"disbursed ({disbursed:,} XAF)."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        previous_amount = int(case.amount_authorized)
+        if new_amount == previous_amount:
+            return Response(
+                {"detail": "The new amount equals the current authorized amount — nothing to change."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        case.amount_authorized = new_amount
+        case.save(update_fields=["amount_authorized"])
+
+        event = Event.objects.create(
+            case=case,
+            actor=request.user,
+            event_type=Event.Type.EMERGENCY_ADDITION,
+            from_step=case.current_step,
+            to_step=case.current_step,
+            notes=(
+                f"Emergency addition by {role}: authorized amount revised "
+                f"{previous_amount:,} -> {new_amount:,} XAF. Comment: {comment}"
+            ),
+            amount_xaf=new_amount,
+            payload_hash=Event.compute_hash(
+                {
+                    "action": "emergency_addition",
+                    "case_uid": str(case.uid),
+                    "previous_amount_xaf": previous_amount,
+                    "new_amount_xaf": new_amount,
+                    "comment": comment,
+                    "actor_role": role,
+                }
+            ),
+            idempotency_key=request.headers.get("Idempotency-Key", ""),
+        )
+
+        try:
+            from notifications.service import send_amount_authorized
+            send_amount_authorized(case=case, actor=request.user)
+        except Exception:
+            pass  # Notifications must never block the revision.
+
+        return Response(
+            {
+                "uid": str(case.uid),
+                "previous_amount_authorized": previous_amount,
+                "amount_authorized": new_amount,
+                "disbursed_xaf": disbursed,
+                "remaining_xaf": new_amount - disbursed,
+                "ceiling_xaf": ceiling,
+                "comment": comment,
+                "revised_by": role,
+                "event_id": event.id,
+            },
+            status=status.HTTP_200_OK,
         )
 
     @action(detail=True, methods=["post"], url_path="close")

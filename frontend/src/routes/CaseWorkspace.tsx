@@ -11,6 +11,7 @@ import {
   useDeferCaseMutation,
   useResumeCaseMutation,
   useSetAmountMutation,
+  useEmergencyAdditionMutation,
   useSubmitCaseMutation,
   useResendCaseStageEmailMutation,
   useGetFormQuery,
@@ -47,6 +48,7 @@ export default function CaseWorkspace() {
   const [deferCase] = useDeferCaseMutation();
   const [resumeCase] = useResumeCaseMutation();
   const [setAmount] = useSetAmountMutation();
+  const [emergencyAddition] = useEmergencyAdditionMutation();
   const [submitCase] = useSubmitCaseMutation();
   const [resendCaseStageEmail, { isLoading: resendingEmail }] = useResendCaseStageEmailMutation();
   const [deleteCaseMutation] = useDeleteCaseMutation();
@@ -273,6 +275,10 @@ export default function CaseWorkspace() {
               await setAmount({ uid: caseData.uid, amount_xaf: amount, reason }).unwrap();
               void refetch();
             }}
+            onEmergencyAddition={async (amount, comment) => {
+              await emergencyAddition({ uid: caseData.uid, amount_xaf: amount, comment }).unwrap();
+              void refetch();
+            }}
             onDelete={async () => {
               await deleteCaseMutation(caseData.uid).unwrap();
             }}
@@ -460,7 +466,7 @@ const ROLE_FOR_STEP: Record<number, string> = {
 
 function ActionPanel({
   caseData, isCB, isCurrentApprover, isAssignedReviewer, isAdmin, lang, refetch,
-  onVerify, onSubmit, onAdvance, onReject, onDefer, onResume, onSetAmount, onDelete,
+  onVerify, onSubmit, onAdvance, onReject, onDefer, onResume, onSetAmount, onEmergencyAddition, onDelete,
 }: {
   caseData: any; isCB: boolean; isCurrentApprover: boolean; isAssignedReviewer: boolean; isAdmin: boolean; lang: "en" | "fr";
   refetch: () => void;
@@ -471,6 +477,7 @@ function ActionPanel({
   onDefer: (notes: string) => Promise<void>;
   onResume: (notes: string) => Promise<void>;
   onSetAmount: (amount: number, reason: string) => Promise<void>;
+  onEmergencyAddition: (amount: number, comment: string) => Promise<void>;
   onDelete: () => Promise<void>;
 }) {
   const { t } = useTranslation();
@@ -490,6 +497,10 @@ function ActionPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [amountSuccess, setAmountSuccess] = useState<string | null>(null);
+  const [eaOpen, setEaOpen] = useState(false);
+  const [eaAmount, setEaAmount] = useState("");
+  const [eaComment, setEaComment] = useState("");
+  const [eaSuccess, setEaSuccess] = useState<string | null>(null);
 
   if (caseData.status === "DELETED") return null;
 
@@ -770,6 +781,73 @@ function ActionPanel({
                 <div className="mt-1 text-lg font-bold text-emerald-900">
                   {formatXAF(Number(caseData.amount_authorized), lang)}
                 </div>
+              </div>
+            )}
+
+            {/* Section 2b: Emergency addition — DGFC/DGFAP revise the authorized amount.
+                The comment is mandatory and lands on the immutable audit trail. */}
+            {(user.role === "DGFC" || user.role === "DGFAP") &&
+              caseData.amount_authorized &&
+              caseData.status !== "CLOSED" &&
+              caseData.status !== "DELETED" && (
+              <div className="space-y-2 rounded-lg border border-rose-200 bg-rose-50 p-3">
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 text-xs font-semibold text-rose-700 hover:text-rose-800"
+                  onClick={() => { setEaOpen((v) => !v); setEaSuccess(null); }}
+                >
+                  <AlertTriangle size={14} />
+                  {t("case.emergency_addition.title", "Emergency addition — revise authorized amount")}
+                </button>
+                {eaOpen && (
+                  <div className="space-y-2">
+                    <div className="text-[11px] text-rose-600">
+                      {t(
+                        "case.emergency_addition.hint",
+                        "Set a new authorized amount. A justification comment is mandatory and is recorded permanently on the case audit trail."
+                      )}
+                    </div>
+                    <input
+                      type="number"
+                      min={1}
+                      value={eaAmount}
+                      onChange={(e) => setEaAmount(e.target.value)}
+                      className="input border-rose-300 focus:border-rose-500 focus:ring-rose-500/20"
+                      placeholder={t("case.emergency_addition.amount_placeholder", "New authorized amount (FCFA)")}
+                    />
+                    <textarea
+                      rows={3}
+                      value={eaComment}
+                      onChange={(e) => setEaComment(e.target.value)}
+                      className="input border-rose-300 focus:border-rose-500 focus:ring-rose-500/20"
+                      placeholder={t(
+                        "case.emergency_addition.comment_placeholder",
+                        "Justification (required) — e.g. additional medical costs discovered after authorization"
+                      )}
+                    />
+                    <button
+                      type="button"
+                      className="btn-danger w-full"
+                      disabled={busy || !eaAmount || Number(eaAmount) <= 0 || eaComment.trim().length < 5}
+                      onClick={() =>
+                        wrap(async () => {
+                          await onEmergencyAddition(Math.floor(Number(eaAmount)), eaComment.trim());
+                          setEaSuccess(
+                            t("case.emergency_addition.success", "Authorized amount revised and recorded on the audit trail.")
+                          );
+                          setEaOpen(false);
+                          setEaAmount("");
+                          setEaComment("");
+                        })
+                      }
+                    >
+                      {t("case.emergency_addition.submit", "Apply emergency addition")}
+                    </button>
+                  </div>
+                )}
+                {eaSuccess && (
+                  <div className="text-xs font-medium text-emerald-700">{eaSuccess}</div>
+                )}
               </div>
             )}
 
