@@ -86,6 +86,7 @@ _TEMPLATE_DIR_MAP = {
     "case_verified": "case_verified",
     "amount_proposed": "amount_proposed",
     "amount_authorized": "amount_authorized",
+    "emergency_addition": "emergency_addition",
     "desktop_notifications_enabled": "desktop_notifications_enabled",
     "desktop_notifications_disabled": "desktop_notifications_disabled",
     "disbursement_recorded": "disbursement_recorded",
@@ -681,6 +682,47 @@ def send_amount_authorized(*, case, actor=None) -> None:
             )
         except Exception:
             pass
+
+
+def send_emergency_addition(
+    *,
+    case,
+    actor=None,
+    previous_amount: int = 0,
+    comment: str = "",
+) -> None:
+    """Notify WCS, DGFAP and DGFC teams that an emergency addition was applied.
+
+    French-only by decision: all teams receive the same French email,
+    regardless of language preference. Synchronous via Resend — same
+    rationale as amount_authorized: must not be silently dropped by the
+    broker.
+    """
+    from accounts.models import User
+    from .tasks import do_send_email
+
+    recipients = (
+        User.objects.filter(role__in=["WCS", "DGFAP", "DGFC"], is_active=True)
+        .exclude(email="")
+        .distinct()
+    )
+    for r in recipients:
+        try:
+            do_send_email(
+                notification_type="emergency_addition",
+                recipient_email=r.email,
+                language="fr",
+                template_context={
+                    "case": _serialize(case),
+                    "previous_amount_xaf": f"{previous_amount:,}",
+                    "new_amount_xaf": f"{int(case.amount_authorized):,}",
+                    "comment": comment,
+                    "status_display": case.get_status_display(),
+                    "actor": _actor_context(actor),
+                },
+            )
+        except Exception:
+            pass  # Notifications must never block the revision.
 
 
 # ---------------------------------------------------------------------------

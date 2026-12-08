@@ -985,8 +985,13 @@ class CaseViewSet(ModelViewSet):
         )
 
         try:
-            from notifications.service import send_amount_authorized
-            send_amount_authorized(case=case, actor=request.user)
+            from notifications.service import send_emergency_addition
+            send_emergency_addition(
+                case=case,
+                actor=request.user,
+                previous_amount=previous_amount,
+                comment=comment,
+            )
         except Exception:
             pass  # Notifications must never block the revision.
 

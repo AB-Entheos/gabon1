@@ -1,0 +1,22 @@
+Subject: Ajout d'urgence appliqué au dossier {{ case.uid }} — montant autorisé révisé
+
+Bonjour,
+
+Un ajout d'urgence a été appliqué au dossier {{ case.uid }} par {{ actor.actor_name }} ({{ actor.actor_role }}).
+
+Le montant autorisé a été révisé :
+- Montant autorisé précédent : {{ previous_amount_xaf }} FCFA
+- Nouveau montant autorisé : {{ new_amount_xaf }} FCFA
+
+Justification (enregistrée dans la piste d'audit du dossier) :
+« {{ comment }} »
+
+Détails du dossier :
+- Requérant : {{ case.claimant_name }}
+- Type : {{ case.get_case_type_display }}
+- Statut : {{ status_display }}
+
+Ouvrir le dossier dans le tableau de bord :
+{{ frontend_url }}/cases/{{ case.uid }}
+
+Fonds d'urgence HEC
