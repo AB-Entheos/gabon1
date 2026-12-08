@@ -16,9 +16,9 @@
     "payments": "Paiements",
     "users": "Utilisateurs",
     "closed": "Clôturés",
-    "logout": "Déconnexion"
-    ,"profile": "Profil"
-    ,"admin": "Administration"
+    "logout": "Déconnexion",
+    "profile": "Profil",
+    "admin": "Administration"
   },
   "common": {
     "refresh": "Actualiser",
@@ -59,12 +59,12 @@
     "desktop_enabled": "Les notifications de bureau sont activées.",
     "desktop_blocked": "Les notifications de bureau sont bloquées. Autorisez-les dans les paramètres du site de votre navigateur.",
     "enabled_title": "Notifications de bureau activées",
-    "enabled_body": "Vous recevrez les alertes d'activité des dossiers lorsque l'application est ouverte."
-    ,"history_link": "Voir l'historique des notifications"
-    ,"history_title": "Historique des notifications"
-    ,"history_subtitle": "Consultez les notifications actuelles et précédentes."
-    ,"disable_desktop": "Désactiver les notifications de bureau"
-    ,"desktop_disabled": "Les notifications de bureau sont désactivées."
+    "enabled_body": "Vous recevrez les alertes d'activité des dossiers lorsque l'application est ouverte.",
+    "history_link": "Voir l'historique des notifications",
+    "history_title": "Historique des notifications",
+    "history_subtitle": "Consultez les notifications actuelles et précédentes.",
+    "disable_desktop": "Désactiver les notifications de bureau",
+    "desktop_disabled": "Les notifications de bureau sont désactivées."
   },
   "table": {
     "id": "ID",
@@ -353,6 +353,14 @@
     "reason_placeholder": "Hôpital + 2 semaines de salaire + transport",
     "set_amount": "Autoriser le montant",
     "authorize_amount": "Autoriser le montant",
+    "emergency_addition": {
+      "title": "Ajout d'urgence — réviser le montant autorisé",
+      "hint": "Définissez un nouveau montant autorisé. Un commentaire justificatif est obligatoire et est enregistré définitivement dans la piste d'audit du dossier.",
+      "amount_placeholder": "Nouveau montant autorisé (FCFA)",
+      "comment_placeholder": "Justification (obligatoire) — ex. frais médicaux supplémentaires découverts après l'autorisation",
+      "submit": "Appliquer l'ajout d'urgence",
+      "success": "Montant autorisé révisé et enregistré dans la piste d'audit."
+    },
     "verify_and_send": "Vérifier et approuver",
     "advance_to_minister": "Transmettre au Ministre",
     "reject_placeholder": "Motif du rejet (requis)",
@@ -600,7 +608,6 @@
     "draw_label": "Ou dessinez votre signature ci-dessous :",
     "clear": "Effacer"
   },
-
   "theme": {
     "toggle_to_dark": "Passer en mode sombre",
     "toggle_to_light": "Passer en mode clair"

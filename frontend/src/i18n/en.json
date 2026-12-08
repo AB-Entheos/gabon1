@@ -16,9 +16,9 @@
     "payments": "Payments",
     "users": "Users",
     "closed": "Closed",
-    "logout": "Log out"
-    ,"profile": "Profile"
-    ,"admin": "Admin"
+    "logout": "Log out",
+    "profile": "Profile",
+    "admin": "Admin"
   },
   "common": {
     "refresh": "Refresh",
@@ -59,12 +59,12 @@
     "desktop_enabled": "Desktop notifications are enabled.",
     "desktop_blocked": "Desktop notifications are blocked. Allow them in your browser site settings.",
     "enabled_title": "Desktop notifications enabled",
-    "enabled_body": "You will receive alerts for new case activity while this app is open."
-    ,"history_link": "View notification history"
-    ,"history_title": "Notification history"
-    ,"history_subtitle": "Review current and previous notifications."
-    ,"disable_desktop": "Disable desktop notifications"
-    ,"desktop_disabled": "Desktop notifications are disabled."
+    "enabled_body": "You will receive alerts for new case activity while this app is open.",
+    "history_link": "View notification history",
+    "history_title": "Notification history",
+    "history_subtitle": "Review current and previous notifications.",
+    "disable_desktop": "Disable desktop notifications",
+    "desktop_disabled": "Desktop notifications are disabled."
   },
   "table": {
     "id": "ID",
@@ -353,6 +353,14 @@
     "reason_placeholder": "Hospital + 2 weeks salary + transport",
     "set_amount": "Authorize amount",
     "authorize_amount": "Authorize amount",
+    "emergency_addition": {
+      "title": "Emergency addition — revise authorized amount",
+      "hint": "Set a new authorized amount. A justification comment is mandatory and is recorded permanently on the case audit trail.",
+      "amount_placeholder": "New authorized amount (FCFA)",
+      "comment_placeholder": "Justification (required) — e.g. additional medical costs discovered after authorization",
+      "submit": "Apply emergency addition",
+      "success": "Authorized amount revised and recorded on the audit trail."
+    },
     "verify_and_send": "Verify & Approve",
     "advance_to_minister": "Advance to Minister",
     "reject_placeholder": "Reason for rejection (required)",
@@ -600,7 +608,6 @@
     "draw_label": "Or draw your signature below:",
     "clear": "Clear"
   },
-
   "theme": {
     "toggle_to_dark": "Switch to dark mode",
     "toggle_to_light": "Switch to light mode"
