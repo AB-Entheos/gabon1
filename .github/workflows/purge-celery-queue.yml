@@ -1,0 +1,27 @@
+name: Stop celery and purge stale broker queue (one-time)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stop celery, flush stale Redis broker queue
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            set -e
+            cd /opt/hec
+            echo "==> load before"
+            uptime
+            echo "==> stopping celery containers"
+            sudo docker compose stop celery-worker celery-beat
+            echo "==> purging stale broker queue (celery tasks in redis db0)"
+            sudo docker compose exec -T redis redis-cli -n 0 FLUSHDB
+            echo "==> load after"
+            uptime
+            echo "==> done"
