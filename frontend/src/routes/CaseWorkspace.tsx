@@ -784,73 +784,6 @@ function ActionPanel({
               </div>
             )}
 
-            {/* Section 2b: Emergency addition — DGFC/DGFAP revise the authorized amount.
-                The comment is mandatory and lands on the immutable audit trail. */}
-            {(user.role === "DGFC" || user.role === "DGFAP") &&
-              caseData.amount_authorized &&
-              caseData.status !== "CLOSED" &&
-              caseData.status !== "DELETED" && (
-              <div className="space-y-2 rounded-lg border border-rose-200 bg-rose-50 p-3">
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-2 text-xs font-semibold text-rose-700 hover:text-rose-800"
-                  onClick={() => { setEaOpen((v) => !v); setEaSuccess(null); }}
-                >
-                  <AlertTriangle size={14} />
-                  {t("case.emergency_addition.title", "Emergency addition — revise authorized amount")}
-                </button>
-                {eaOpen && (
-                  <div className="space-y-2">
-                    <div className="text-[11px] text-rose-600">
-                      {t(
-                        "case.emergency_addition.hint",
-                        "Set a new authorized amount. A justification comment is mandatory and is recorded permanently on the case audit trail."
-                      )}
-                    </div>
-                    <input
-                      type="number"
-                      min={1}
-                      value={eaAmount}
-                      onChange={(e) => setEaAmount(e.target.value)}
-                      className="input border-rose-300 focus:border-rose-500 focus:ring-rose-500/20"
-                      placeholder={t("case.emergency_addition.amount_placeholder", "New authorized amount (FCFA)")}
-                    />
-                    <textarea
-                      rows={3}
-                      value={eaComment}
-                      onChange={(e) => setEaComment(e.target.value)}
-                      className="input border-rose-300 focus:border-rose-500 focus:ring-rose-500/20"
-                      placeholder={t(
-                        "case.emergency_addition.comment_placeholder",
-                        "Justification (required) — e.g. additional medical costs discovered after authorization"
-                      )}
-                    />
-                    <button
-                      type="button"
-                      className="btn-danger w-full"
-                      disabled={busy || !eaAmount || Number(eaAmount) <= 0 || eaComment.trim().length < 5}
-                      onClick={() =>
-                        wrap(async () => {
-                          await onEmergencyAddition(Math.floor(Number(eaAmount)), eaComment.trim());
-                          setEaSuccess(
-                            t("case.emergency_addition.success", "Authorized amount revised and recorded on the audit trail.")
-                          );
-                          setEaOpen(false);
-                          setEaAmount("");
-                          setEaComment("");
-                        })
-                      }
-                    >
-                      {t("case.emergency_addition.submit", "Apply emergency addition")}
-                    </button>
-                  </div>
-                )}
-                {eaSuccess && (
-                  <div className="text-xs font-medium text-emerald-700">{eaSuccess}</div>
-                )}
-              </div>
-            )}
-
             {/* Section 3: Verify & Defer actions (separate from amount) */}
             <div className="space-y-2 pt-1">
               {caseData.amount_authorized && (
@@ -960,6 +893,74 @@ function ActionPanel({
             {t("case.approved_msg", "Approved. Awaiting payment confirmation.")}
           </p>
         )}
+        {/* Section 2b: Emergency addition — DGFC/DGFAP revise the authorized amount.
+            The comment is mandatory and lands on the immutable audit trail. */}
+        {(user.role === "DGFC" || user.role === "DGFAP") &&
+          caseData.amount_authorized &&
+          caseData.status !== "CLOSED" &&
+          caseData.status !== "DELETED" && (
+          <div className="space-y-2 rounded-lg border border-rose-200 bg-rose-50 p-3">
+            <button
+              type="button"
+              className="flex w-full items-center gap-2 text-xs font-semibold text-rose-700 hover:text-rose-800"
+              onClick={() => { setEaOpen((v) => !v); setEaSuccess(null); }}
+            >
+              <AlertTriangle size={14} />
+              {t("case.emergency_addition.title", "Emergency addition — revise authorized amount")}
+            </button>
+            {eaOpen && (
+              <div className="space-y-2">
+                <div className="text-[11px] text-rose-600">
+                  {t(
+                    "case.emergency_addition.hint",
+                    "Set a new authorized amount. A justification comment is mandatory and is recorded permanently on the case audit trail."
+                  )}
+                </div>
+                <input
+                  type="number"
+                  min={1}
+                  value={eaAmount}
+                  onChange={(e) => setEaAmount(e.target.value)}
+                  className="input border-rose-300 focus:border-rose-500 focus:ring-rose-500/20"
+                  placeholder={t("case.emergency_addition.amount_placeholder", "New authorized amount (FCFA)")}
+                />
+                <textarea
+                  rows={3}
+                  value={eaComment}
+                  onChange={(e) => setEaComment(e.target.value)}
+                  className="input border-rose-300 focus:border-rose-500 focus:ring-rose-500/20"
+                  placeholder={t(
+                    "case.emergency_addition.comment_placeholder",
+                    "Justification (required) — e.g. additional medical costs discovered after authorization"
+                  )}
+                />
+                <button
+                  type="button"
+                  className="btn-danger w-full"
+                  disabled={busy || !eaAmount || Number(eaAmount) <= 0 || eaComment.trim().length < 5}
+                  onClick={() =>
+                    wrap(async () => {
+                      await onEmergencyAddition(Math.floor(Number(eaAmount)), eaComment.trim());
+                      setEaSuccess(
+                        t("case.emergency_addition.success", "Authorized amount revised and recorded on the audit trail.")
+                      );
+                      setEaOpen(false);
+                      setEaAmount("");
+                      setEaComment("");
+                    })
+                  }
+                >
+                  {t("case.emergency_addition.submit", "Apply emergency addition")}
+                </button>
+              </div>
+            )}
+            {eaSuccess && (
+              <div className="text-xs font-medium text-emerald-700">{eaSuccess}</div>
+            )}
+          </div>
+        )}
+
+
         {caseData.status === "CLOSED" && (
           <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
             {t("case.closed_msg", "Case closed.")}
