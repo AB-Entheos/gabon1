@@ -1,0 +1,37 @@
+name: Recover container networking (one-time)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  recompose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recreate networking and bring compose stack up
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            set -e
+            cd /opt/hec
+            sudo docker compose up -d --force-recreate
+            sleep 15
+            for i in 1 2 3 4 5 6; do
+              if curl -fsS http://localhost/api/v1/health > /dev/null 2>&1; then
+                echo "OK Backend healthy"
+                break
+              fi
+              echo "  waiting 10s..."
+              sleep 10
+            done
+            if ! curl -fsS http://localhost/api/v1/health > /dev/null 2>&1; then
+              echo "FAIL health check failed"
+              sudo docker compose logs backend --tail=30
+              exit 1
+            fi
+            echo "==> celery ping"
+            sudo docker compose exec -T celery-worker celery -A hec_fund inspect ping --timeout 15
+            echo "==> compose ps"
+            sudo docker compose ps
