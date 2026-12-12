@@ -1,0 +1,25 @@
+name: Authorize hermes SSH key on gabon1 (one-time)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  auth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            set -e
+            mkdir -p /home/ubuntu/.ssh
+            chmod 700 /home/ubuntu/.ssh
+            LINE="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJ+fLEN11r+CPyPsELBHiAOd91K07+hUZKokQ+Ju9lUy hermes-gabon1"
+            if ! grep -q "hermes-gabon1" /home/ubuntu/.ssh/authorized_keys 2>/dev/null; then
+              echo "$LINE" >> /home/ubuntu/.ssh/authorized_keys
+            fi
+            chmod 600 /home/ubuntu/.ssh/authorized_keys
+            echo "authorized_keys updated:"
+            wc -l /home/ubuntu/.ssh/authorized_keys
