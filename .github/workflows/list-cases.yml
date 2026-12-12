@@ -1,0 +1,24 @@
+name: List active cases (read-only)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dump active cases
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            set -e
+            cd /opt/hec
+            sudo docker compose exec -T backend python manage.py shell -c "
+            from cases.models import Case
+            from django.utils import timezone
+            for c in Case.objects.filter(deleted_at__isnull=True).exclude(status='CLOSED').order_by('-updated_at'):
+                print(f'{c.uid} | {c.claimant_name} | {c.get_case_type_display()} | {c.status} | step {c.current_step} | auth={c.amount_authorized} | updated {c.updated_at:%Y-%m-%d %H:%M}')
+            "

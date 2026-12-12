@@ -1,0 +1,17 @@
+name: Get server public IP (one-time)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            curl -s --max-time 10 https://checkip.amazonaws.com
+            echo "user=$(whoami)"
