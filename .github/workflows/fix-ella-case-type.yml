@@ -1,0 +1,38 @@
+name: Correct case ffa951e4 type to BURIAL (one-time)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            set -e
+            cd /opt/hec
+            sudo docker compose exec -T backend python manage.py shell -c "
+            from cases.models import Case, Event
+            c = Case.objects.get(uid__startswith='ffa951e4')
+            print('BEFORE:', c.uid, c.claimant_name, c.case_type, c.status, 'step', c.current_step, 'auth', c.amount_authorized)
+            if c.case_type != 'BURIAL':
+                c.case_type = 'BURIAL'
+                c.save(update_fields=['case_type'])
+                Event.objects.create(
+                    case=c,
+                    actor=c.created_by,
+                    event_type=Event.Type.COMMENT,
+                    from_step=c.current_step,
+                    to_step=c.current_step,
+                    notes='Administrative correction: case type changed from MEDICAL (injury) to BURIAL (death) — wrong incident detail entered at intake by the claimant. Approved by management.',
+                )
+                print('CHANGED to BURIAL, audit event recorded')
+            else:
+                print('Already BURIAL — no change')
+            c.refresh_from_db()
+            print('AFTER:', c.uid, c.claimant_name, c.get_case_type_display(), c.status, 'step', c.current_step)
+            "
