@@ -19,6 +19,6 @@ jobs:
             sudo docker compose exec -T backend python manage.py shell -c "
             from cases.models import Case
             from django.utils import timezone
-            for c in Case.objects.filter(deleted_at__isnull=True).exclude(status='CLOSED').order_by('-updated_at'):
+            for c in Case.objects.filter(deleted_at__isnull=True).exclude(status='CLOSED').order_by('-reported_at'):
                 print(f'{c.uid} | {c.claimant_name} | {c.get_case_type_display()} | {c.status} | step {c.current_step} | auth={c.amount_authorized} | updated {c.updated_at:%Y-%m-%d %H:%M}')
             "
